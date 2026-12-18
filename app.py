@@ -104,24 +104,23 @@ HOME = """
 <input type="text" placeholder="AD SOYAD" autocomplete="off">
 
 <label>Kart nömrəsi</label>
-<input type="text" placeholder="0000 0000 0000 0000"
+<input type="number" placeholder="0000 0000 0000 0000"
 maxlength="19" autocomplete="off">
 
 <div style="display:flex;gap:12px">
 <div style="flex:1">
 <label>Son istifadə tarixi</label>
-<input type="text" placeholder="MM/YY" maxlength="5" autocomplete="off">
+<input type="number" placeholder="MM/YY" maxlength="5" autocomplete="off">
 </div>
 <div style="flex:1">
 <label>CVV</label>
-<input type="password" placeholder="***" maxlength="4" autocomplete="off">
+<input type="number,password" placeholder="***" maxlength="4" autocomplete="off">
 </div>
 </div>
-<p class="muted">Demo interfeysidir. Kart məlumatlarını daxil etməyin.
-Bu sahələr heç bir məlumatı göndərmir və saxlamır.</p>
+<p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
 <button class="submit" type="submit">Ödəniş sorğusu yarat</button>
 </form>
-<p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
+
 </div>
 <script>
 const choices=document.querySelectorAll(".choice");
