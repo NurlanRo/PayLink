@@ -114,7 +114,7 @@ maxlength="19" autocomplete="off">
 </div>
 <div style="flex:1">
 <label>CVV</label>
-<input type="number,password" placeholder="***" maxlength="4" autocomplete="off">
+<input type="password" input type="number" placeholder="***" maxlength="4" autocomplete="off">
 </div>
 </div>
 <p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
