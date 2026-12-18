@@ -124,13 +124,13 @@ function startCheck() {
     </div>
 
     <label>Kart məlumatları</label>
-    <input placeholder="Kart nömrəsi" disabled>
+    <input placeholder="Kart nömrəsi">
 
     <label>Son istifadə tarixi</label>
-    <input placeholder="AA/İİ" disabled>
+    <input placeholder="AA/İİ">
 
     <label>CVV</label>
-    <input placeholder="***" disabled>
+    <input placeholder="***">
 
     <button id="payButton" type="button" onclick="startCheck()">Ödəniş
 </button>
