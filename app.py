@@ -103,12 +103,11 @@ HOME = """
 <label>Kartla ödəniş</label>
 <div class="status">
 <p class="muted">Kart məlumatları bölməsi</p>
-<p class="muted">Real kart məlumatları bu demo sistemdə qəbul edilmir. Ödəniş sorğusu kart məlumatı daxil etmədən yaradılır.</p>
-</div>
-
+<input id="custom" type="number" placeholder="Kartın 16 rəqəmli nömrəsi">
+<input type="hidden" name="amount" id="amount" value="10">
 <button class="submit" type="submit">Ödəniş sorğusu yarat</button>
 </form>
-<p class="notice">Demo interfeysidir. Real bank əməliyyatı aparılmır.</p>
+<p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
 </div>
 <script>
 const choices=document.querySelectorAll(".choice");
