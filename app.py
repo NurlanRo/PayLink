@@ -94,7 +94,7 @@ function startCheck() {
     button.disabled = true;
     button.innerText = "Yoxlanılır...";
     checking.style.display = "block";
-    status.innerText = "Demo yoxlaması aparılır...";
+    status.innerText = "Yoxlama aparılır...";
 
     const interval = setInterval(() => {
         seconds--;
@@ -104,8 +104,8 @@ function startCheck() {
 
         if (seconds <= 0) {
             clearInterval(interval);
-            status.innerText = "Demo yoxlama tamamlandı!";
-            timer.innerText = "Real ödəniş həyata keçirilmədi.";
+            status.innerText = "Yoxlama tamamlandı!";
+            timer.innerText = "Ödəniş həyata keçirilmədi.";
             button.innerText = "Yenidən yoxla";
             button.disabled = false;
         }
