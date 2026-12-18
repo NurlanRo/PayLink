@@ -4,11 +4,7 @@ import hmac
 import secrets
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
-
-from flask import (
-    Flask, request, redirect, url_for,
-    render_template_string, session, jsonify, abort
-)
+from flask import Flask, request, redirect, url_for, session, render_template_string, jsonify, abort
 
 app = Flask(__name__)
 app.secret_key = os.environ["SECRET_KEY"]
@@ -20,194 +16,218 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax"
 )
 
-# Demo məlumatları yaddaşda saxlanılır.
-# Server yenidən başladıqda sıfırlanır.
 payments = {}
 
-def csrf_token():
+def token():
     if "csrf" not in session:
         session["csrf"] = secrets.token_urlsafe(24)
     return session["csrf"]
 
-def check_csrf():
+def verify_csrf():
     supplied = request.form.get("csrf", "")
     expected = session.get("csrf", "")
     if not expected or not hmac.compare_digest(supplied, expected):
         abort(403)
 
-HOME = """
-<!doctype html>
-<html lang="az">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PayLink</title>
+STYLE = """
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#080d18;color:white;font-family:Arial;
-display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
-.card{width:100%;max-width:430px;background:#121c2e;border:1px solid #263650;
-border-radius:20px;padding:28px}
+body{
+ margin:0;min-height:100vh;padding:20px;
+ display:flex;align-items:center;justify-content:center;
+ background:#080d18;color:#fff;font-family:Arial,sans-serif
+}
+.card{
+ width:100%;max-width:440px;padding:27px;
+ background:#121c2e;border:1px solid #263650;
+ border-radius:20px;box-shadow:0 20px 60px #0008
+}
 .logo{font-size:25px;font-weight:bold;color:#70a7ff}
-h1{margin-top:30px}
-label{display:block;margin:18px 0 8px;color:#bdc9da}
-input{width:100%;padding:15px;background:#0b1424;border:1px solid #34445d;
-border-radius:10px;color:white;font-size:16px}
-button{width:100%;padding:16px;margin-top:22px;border:0;border-radius:10px;
-background:#3978ed;color:white;font-weight:bold;font-size:16px}
-.note{color:#91a0b7;font-size:12px;line-height:1.5;text-align:center}
+h1{font-size:25px;margin-top:25px}
+.muted{color:#91a0b7;font-size:13px;line-height:1.5}
+.amount{
+ background:#1c2a40;padding:19px;
+ border-radius:13px;margin:20px 0
+}
+.amount strong{font-size:31px}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.choice{
+ padding:13px;border:1px solid #34445d;border-radius:10px;
+ background:#0b1424;color:white;cursor:pointer
+}
+.choice.active{border-color:#3978ed;background:#172d50}
+input{
+ width:100%;padding:14px;margin-top:9px;
+ background:#0b1424;border:1px solid #34445d;
+ border-radius:10px;color:white;font-size:15px
+}
+label{display:block;margin-top:18px;color:#bdc9da;font-size:13px}
+.submit{
+ width:100%;padding:16px;margin-top:23px;
+ background:#3978ed;color:white;border:0;
+ border-radius:11px;font-size:16px;font-weight:bold;cursor:pointer
+}
+.notice{font-size:12px;color:#91a0b7;text-align:center;line-height:1.5}
+.status{background:#1c2a40;padding:19px;border-radius:12px;margin-top:20px}
+a{color:#83b6ff}
 </style>
-</head>
-<body>
-<div class="card">
-<div class="logo">PayLink.</div>
-<h1>Ödəniş sorğusu</h1>
-<p style="color:#91a0b7">Demo ödəniş sorğusu yarat</p>
-<form method="post" action="/create">
-<label>Məbləğ (AZN)</label>
-<input name="amount" type="number" min="0.01" max="100000"
-step="0.01" placeholder="50.00" required>
-<label>Ödəniş açıqlaması</label>
-<input name="description" maxlength="100"
-placeholder="Məhsul və ya xidmət" required>
-<button type="submit">Ödəniş sorğusu yarat</button>
-</form>
-<p class="note">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
-</div>
-</body>
-</html>
 """
 
-PAYMENT_PAGE = """
-<!doctype html>
-<html lang="az">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PayLink | Ödəniş statusu</title>
-<style>
-body{margin:0;background:#080d18;color:white;font-family:Arial;
-display:flex;justify-content:center;align-items:center;min-height:100vh;padding:20px}
-.card{width:100%;max-width:430px;background:#121c2e;border:1px solid #263650;
-border-radius:20px;padding:28px;text-align:center}
-.logo{font-size:25px;font-weight:bold;color:#70a7ff;text-align:left}
-.amount{font-size:34px;font-weight:bold;margin:25px 0}
-.status{background:#1c2a40;border-radius:12px;padding:20px;margin-top:20px}
-.note{font-size:12px;color:#91a0b7;line-height:1.5}
-</style>
-</head>
-<body>
-<div class="card">
+HOME = """
+<!doctype html><html lang="az"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayLink | Ödəniş</title>
+""" + STYLE + """
+</head><body><div class="card">
 <div class="logo">PayLink.</div>
-<h2>Ödəniş sorğusu</h2>
-<p>{{ payment.description }}</p>
-<div class="amount">{{ payment.amount }} AZN</div>
-<div class="status">
-<h3 id="status">Ödəniş gözlənilir</h3>
-<p id="message">Təsdiqləmə gözlənilir.</p>
+<h1>Ödəniş</h1>
+<p class="muted">Ödəmək istədiyiniz məbləği seçin</p>
+
+<div class="amount">
+<p class="muted">ÖDƏNİŞ MƏBLƏĞİ</p>
+<strong id="display">10.00 AZN</strong>
 </div>
-<p class="note">Demo sistemidir. Real bank ödənişi aparılmır.</p>
+
+<div class="choices">
+<button type="button" class="choice active" data-value="10">10 AZN</button>
+<button type="button" class="choice" data-value="20">20 AZN</button>
+<button type="button" class="choice" data-value="50">50 AZN</button>
+<button type="button" class="choice" data-value="100">100 AZN</button>
+</div>
+
+<form method="post" action="/create">
+<label>Başqa məbləğ (AZN)</label>
+<input id="custom" type="number" min="0.01" max="100000" step="0.01" placeholder="Məbləği daxil edin">
+<input type="hidden" name="amount" id="amount" value="10">
+
+<label>Kartla ödəniş</label>
+<div class="status">
+<p class="muted">Kart məlumatları bölməsi</p>
+<p class="muted">Real kart məlumatları bu demo sistemdə qəbul edilmir. Ödəniş sorğusu kart məlumatı daxil etmədən yaradılır.</p>
+</div>
+
+<button class="submit" type="submit">Ödəniş sorğusu yarat</button>
+</form>
+<p class="notice">Demo interfeysidir. Real bank əməliyyatı aparılmır.</p>
 </div>
 <script>
-const paymentId = {{ payment.id|tojson }};
+const choices=document.querySelectorAll(".choice");
+const amount=document.getElementById("amount");
+const display=document.getElementById("display");
+const custom=document.getElementById("custom");
 
-async function refreshStatus() {
-    try {
-        const response = await fetch("/api/payment/" + paymentId);
-        if (!response.ok) return;
-
-        const data = await response.json();
-        const status = document.getElementById("status");
-        const message = document.getElementById("message");
-
-        if (data.status === "paid") {
-            status.textContent = "Demo ödəniş tamamlandı";
-            message.textContent = "Admin ödənişi tamamlandı kimi təsdiqlədi.";
-        } else if (data.status === "cancelled") {
-            status.textContent = "Ödəniş ləğv edildi";
-            message.textContent = "Admin bu sorğunu ləğv etdi.";
-        } else {
-            status.textContent = "Ödəniş gözlənilir";
-            message.textContent = "Admin təsdiqini gözləyin.";
-            setTimeout(refreshStatus, 2000);
-        }
-    } catch (error) {
-        setTimeout(refreshStatus, 4000);
-    }
+function selectAmount(v){
+ amount.value=v;
+ display.textContent=Number(v).toFixed(2)+" AZN";
+ choices.forEach(b=>b.classList.toggle("active",b.dataset.value===String(v)));
 }
-refreshStatus();
+choices.forEach(b=>b.addEventListener("click",()=>{
+ custom.value="";
+ selectAmount(b.dataset.value);
+}));
+custom.addEventListener("input",()=>{
+ if(custom.value!==""){
+  selectAmount(custom.value);
+  choices.forEach(b=>b.classList.remove("active"));
+ }
+});
+document.querySelector("form").addEventListener("submit",e=>{
+ const v=Number(amount.value);
+ if(!Number.isFinite(v)||v<=0||v>100000){
+  e.preventDefault();alert("Düzgün məbləğ daxil edin.");
+ }
+});
 </script>
-</body>
-</html>
+</body></html>
 """
 
-ADMIN_PAGE = """
-<!doctype html>
-<html lang="az">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>PayLink Admin</title>
-<style>
-body{margin:0;background:#080d18;color:white;font-family:Arial;padding:20px}
-.wrap{max-width:900px;margin:auto}
-.card{background:#121c2e;border:1px solid #263650;border-radius:14px;
-padding:20px;margin:15px 0;overflow-wrap:anywhere}
-input{padding:12px;background:#0b1424;color:white;border:1px solid #34445d;
-border-radius:8px}
-button{padding:11px 16px;border:0;border-radius:8px;color:white;
-font-weight:bold;margin:5px 5px 5px 0}
-.complete{background:#16845b}
-.cancel{background:#b83d4c}
-a{color:#83b6ff}
-.small{color:#9aabc2;font-size:13px}
-</style>
-</head>
-<body>
-<div class="wrap">
-<h1>PayLink Admin</h1>
-{% if not logged_in %}
-<div class="card">
-<h3>Admin girişi</h3>
-<form method="post">
-<input type="hidden" name="csrf" value="{{ token }}">
-<input type="password" name="password" placeholder="Admin parolu" required>
-<button class="complete">Daxil ol</button>
-</form>
+PAYMENT = """
+<!doctype html><html lang="az"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayLink | Status</title>
+""" + STYLE + """
+</head><body><div class="card">
+<div class="logo">PayLink.</div>
+<h1>Ödəniş sorğusu</h1>
+<p class="muted">{{ p.description }}</p>
+<div class="amount"><p class="muted">MƏBLƏĞ</p><strong>{{ p.amount }} AZN</strong></div>
+<div class="status">
+<h3 id="status">Ödəniş gözlənilir</h3>
+<p class="muted" id="message">Admin təsdiqini gözləyin.</p>
 </div>
+<p class="notice">Bu demo sistemidir. Real pul tutulmur.</p>
+</div>
+<script>
+const id={{ p.id|tojson }};
+async function refresh(){
+ try{
+  const r=await fetch("/api/payment/"+id);
+  if(!r.ok)return;
+  const d=await r.json();
+  if(d.status==="paid"){
+   document.getElementById("status").textContent="Demo ödəniş tamamlandı";
+   document.getElementById("message").textContent="Admin sorğunu tamamladı.";
+  }else if(d.status==="cancelled"){
+   document.getElementById("status").textContent="Ödəniş ləğv edildi";
+   document.getElementById("message").textContent="Admin sorğunu ləğv etdi.";
+  }else{
+   setTimeout(refresh,2000);
+  }
+ }catch(e){setTimeout(refresh,4000);}
+}
+refresh();
+</script></body></html>
+"""
+
+ADMIN = """
+<!doctype html><html lang="az"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayLink Admin</title>
+""" + STYLE + """
+<style>
+body{display:block;padding:20px}
+.wrap{max-width:900px;margin:auto}
+.item{background:#121c2e;border:1px solid #263650;border-radius:14px;padding:20px;margin:15px 0}
+.action{padding:12px 17px;border:0;border-radius:8px;color:white;font-weight:bold;cursor:pointer}
+.complete{background:#16845b}.cancel{background:#b83d4c}
+</style></head><body><div class="wrap">
+<h1>PayLink Admin</h1>
+{% if not logged %}
+<div class="card">
+<form method="post">
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<label>Admin parolu</label>
+<input type="password" name="password" required>
+<button class="submit">Daxil ol</button>
+</form></div>
 {% else %}
 <p><a href="/admin">Yenilə</a> | <a href="/logout">Çıxış</a></p>
 <h2>Ödəniş sorğuları</h2>
 {% for p in rows %}
-<div class="card">
+<div class="item">
 <h3>{{ p.description }}</h3>
-<p><b>{{ p.amount }} AZN</b></p>
-<p>İD: {{ p.id }}</p>
+<p>Məbləğ: <b>{{ p.amount }} AZN</b></p>
 <p>Status:
-{% if p.status == "pending" %}Gözləyir
-{% elif p.status == "paid" %}Tamamlandı
+{% if p.status=="pending" %}Gözləyir
+{% elif p.status=="paid" %}Tamamlandı
 {% else %}Ləğv edildi{% endif %}
 </p>
-<p class="small">{{ p.time }}</p>
+<p class="muted">Sorğu: {{ p.id }} | {{ p.time }}</p>
 <p><a href="/payment/{{ p.id }}" target="_blank">Müştəri səhifəsini aç</a></p>
-{% if p.status == "pending" %}
+{% if p.status=="pending" %}
 <form method="post" action="/admin/action/{{ p.id }}/complete" style="display:inline">
-<input type="hidden" name="csrf" value="{{ token }}">
-<button class="complete">Tamamla</button>
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="action complete">Tamamla</button>
 </form>
 <form method="post" action="/admin/action/{{ p.id }}/cancel" style="display:inline">
-<input type="hidden" name="csrf" value="{{ token }}">
-<button class="cancel">Ləğv et</button>
+<input type="hidden" name="csrf" value="{{ csrf }}">
+<button class="action cancel">Ləğv et</button>
 </form>
 {% endif %}
 </div>
-{% else %}
-<p>Hələ ödəniş sorğusu yoxdur.</p>
-{% endfor %}
+{% else %}<p>Hələ sorğu yoxdur.</p>{% endfor %}
 {% endif %}
-</div>
-</body>
-</html>
+</div></body></html>
 """
 
 @app.get("/")
@@ -215,89 +235,63 @@ def home():
     return render_template_string(HOME)
 
 @app.post("/create")
-def create_payment():
-    raw_amount = request.form.get("amount", "")
-    description = request.form.get("description", "").strip()[:100]
-
+def create():
     try:
-        amount = Decimal(raw_amount).quantize(Decimal("0.01"))
-    except (InvalidOperation, ValueError):
+        amount=Decimal(request.form.get("amount","")).quantize(Decimal("0.01"))
+    except (InvalidOperation,ValueError):
+        abort(400)
+    if not amount.is_finite() or amount<=0 or amount>100000:
         abort(400)
 
-    if not amount.is_finite() or amount <= 0 or amount > 100000:
-        abort(400)
-    if not description:
-        abort(400)
-
-    payment_id = secrets.token_urlsafe(9)
-    payments[payment_id] = {
-        "id": payment_id,
-        "amount": str(amount),
-        "description": description,
-        "status": "pending",
-        "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+    pid=secrets.token_urlsafe(12)
+    payments[pid]={
+        "id":pid,
+        "amount":str(amount),
+        "description":"Demo kart ödənişi",
+        "status":"pending",
+        "time":datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
     }
-    return redirect(url_for("payment_page", payment_id=payment_id))
+    return redirect(url_for("payment_page",pid=pid))
 
-@app.get("/payment/<payment_id>")
-def payment_page(payment_id):
-    payment = payments.get(payment_id)
-    if not payment:
-        abort(404)
-    return render_template_string(PAYMENT_PAGE, payment=payment)
+@app.get("/payment/<pid>")
+def payment_page(pid):
+    p=payments.get(pid)
+    if not p: abort(404)
+    return render_template_string(PAYMENT,p=p)
 
-@app.get("/api/payment/<payment_id>")
-def payment_status(payment_id):
-    payment = payments.get(payment_id)
-    if not payment:
-        abort(404)
-    return jsonify({"status": payment["status"]})
+@app.get("/api/payment/<pid>")
+def api_payment(pid):
+    p=payments.get(pid)
+    if not p: abort(404)
+    return jsonify({"status":p["status"]})
 
-@app.route("/admin", methods=["GET", "POST"])
+@app.route("/admin",methods=["GET","POST"])
 def admin():
-    if request.method == "POST":
-        check_csrf()
-        supplied = request.form.get("password", "")
-        if not hmac.compare_digest(supplied, ADMIN_PASSWORD):
+    if request.method=="POST":
+        verify_csrf()
+        supplied=request.form.get("password","")
+        if not hmac.compare_digest(supplied,ADMIN_PASSWORD):
             abort(401)
-        session["admin"] = True
-        session.pop("csrf", None)
+        session["admin"]=True
+        session.pop("csrf",None)
         return redirect(url_for("admin"))
 
     if not session.get("admin"):
-        return render_template_string(
-            ADMIN_PAGE, logged_in=False, token=csrf_token()
-        )
+        return render_template_string(ADMIN,logged=False,csrf=token())
 
-    rows = sorted(
-        payments.values(),
-        key=lambda p: p["time"],
-        reverse=True
-    )
-    return render_template_string(
-        ADMIN_PAGE, logged_in=True, rows=rows, token=csrf_token()
-    )
+    rows=sorted(payments.values(),key=lambda x:x["time"],reverse=True)
+    return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
 
-@app.post("/admin/action/<payment_id>/<action>")
-def admin_action(payment_id, action):
-    if not session.get("admin"):
-        abort(401)
-    check_csrf()
-
-    payment = payments.get(payment_id)
-    if not payment:
-        abort(404)
-
-    if payment["status"] != "pending":
-        abort(409)
-
-    if action == "complete":
-        payment["status"] = "paid"
-    elif action == "cancel":
-        payment["status"] = "cancelled"
-    else:
-        abort(400)
-
+@app.post("/admin/action/<pid>/<action>")
+def admin_action(pid,action):
+    if not session.get("admin"): abort(401)
+    verify_csrf()
+    p=payments.get(pid)
+    if not p: abort(404)
+    if p["status"]!="pending": abort(409)
+    if action=="complete": p["status"]="paid"
+    elif action=="cancel": p["status"]="cancelled"
+    else: abort(400)
     return redirect(url_for("admin"))
 
 @app.get("/logout")
@@ -307,4 +301,4 @@ def logout():
 
 @app.get("/health")
 def health():
-    return {"status": "ok"}
+    return {"status":"ok"}
