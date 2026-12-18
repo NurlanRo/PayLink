@@ -81,6 +81,37 @@ button {
 }
 </style>
 </head>
+<script>
+function startCheck() {
+    const button = document.getElementById("payButton");
+    const checking = document.getElementById("checking");
+    const progress = document.getElementById("progress");
+    const timer = document.getElementById("timer");
+    const status = document.getElementById("status");
+
+    let seconds = 15;
+
+    button.disabled = true;
+    button.innerText = "Yoxlanılır...";
+    checking.style.display = "block";
+    status.innerText = "Demo yoxlaması aparılır...";
+
+    const interval = setInterval(() => {
+        seconds--;
+
+        timer.innerText = seconds + " saniyə";
+        progress.style.width = ((15 - seconds) / 15 * 100) + "%";
+
+        if (seconds <= 0) {
+            clearInterval(interval);
+            status.innerText = "Demo yoxlama tamamlandı!";
+            timer.innerText = "Real ödəniş həyata keçirilmədi.";
+            button.innerText = "Yenidən yoxla";
+            button.disabled = false;
+        }
+    }, 1000);
+}
+</script>
 <body>
 <div class="container">
     <div class="logo">PayLink.</div>
@@ -101,8 +132,15 @@ button {
     <label>CVV</label>
     <input placeholder="***" disabled>
 
-    <button disabled>Ödəniş</button>
-
+    <button id="payButton" type="button" onclick="startCheck()">Ödəniş
+</button>
+    <div id="checking" style="display:none; margin-top:20px;">
+    <p id="status">Ödəniş yoxlanılır...</p>
+    <div style="background:#263650;height:9px;border-radius:10px;overflow:hidden;">
+        <div id="progress" style="width:0%;height:100%;background:#3978ed;transition:width 1s linear;"></div>
+    </div>
+    <p id="timer">15 saniyə</p>
+</div>
     <p class="notice">
         Kart məlumatlarının düzgün yazılmasından əmin olun. 
     </p>
