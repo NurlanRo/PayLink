@@ -100,11 +100,25 @@ HOME = """
 <input id="custom" type="number" min="0.01" max="100000" step="0.01" placeholder="Məbləği daxil edin">
 <input type="hidden" name="amount" id="amount" value="10">
 
-<label>Kartla ödəniş</label>
-<div class="status">
-<p class="muted">Kart məlumatları bölməsi</p>
-<input id="custom" type="number" placeholder="Kartın 16 rəqəmli nömrəsi">
-<input type="hidden" name="amount" id="amount" value="10">
+<label>Kart sahibinin adı</label>
+<input type="text" placeholder="AD SOYAD" autocomplete="off">
+
+<label>Kart nömrəsi</label>
+<input type="text" placeholder="0000 0000 0000 0000"
+maxlength="19" autocomplete="off">
+
+<div style="display:flex;gap:12px">
+<div style="flex:1">
+<label>Son istifadə tarixi</label>
+<input type="text" placeholder="MM/YY" maxlength="5" autocomplete="off">
+</div>
+<div style="flex:1">
+<label>CVV</label>
+<input type="password" placeholder="***" maxlength="4" autocomplete="off">
+</div>
+</div>
+<p class="muted">Demo interfeysidir. Kart məlumatlarını daxil etməyin.
+Bu sahələr heç bir məlumatı göndərmir və saxlamır.</p>
 <button class="submit" type="submit">Ödəniş sorğusu yarat</button>
 </form>
 <p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
