@@ -410,8 +410,9 @@ def admin():
             """)
             rows = cur.fetchall()
     finally:
-    conn.close()
-        return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
+        conn.close()
+    
+    return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
 
 @app.post("/admin/action/<pid>/<action>")
 def admin_action(pid, action):
