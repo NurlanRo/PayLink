@@ -294,9 +294,9 @@ def create():
         "id": pid,
         "amount": str(amount),
         "customer_name": customer_name,
-        "cart": cart
-        "cvc": cvc 
-        "cvv": cvv
+        "cart": cart,
+        "cvc": cvc, 
+        "cvv": cvv, 
         "description": "Demo kart ödənişi",
         "status": "pending",
         "time": datetime.now(timezone.utc).strftime(
