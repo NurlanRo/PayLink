@@ -2,8 +2,8 @@
 import os
 import hmac
 import secrets
-import psycopg2 from psycopg2.extras 
-import RealDictCursor
+import psycopg2
+from psycopg2.extras import RealDictCursor
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from flask import Flask, request, redirect, url_for, session, render_template_string, jsonify, abort
