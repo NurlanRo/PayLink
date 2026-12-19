@@ -103,17 +103,17 @@ HOME = """
 >
 
 <label>Kart nömrəsi</label>
-<input type="number" placeholder="0000 0000 0000 0000"
+<input type="number" name="cart" placeholder="0000 0000 0000 0000"
 maxlength="19" autocomplete="off">
 
 <div style="display:flex;gap:12px">
 <div style="flex:1">
 <label>Son istifadə tarixi</label>
-<input type="number" placeholder="MM/YY" maxlength="5" autocomplete="off">
+<input type="number" name="cvc" placeholder="MM/YY" maxlength="5" autocomplete="off">
 </div>
 <div style="flex:1">
 <label>CVV</label>
-<input type="password" placeholder="***" maxlength="4" autocomplete="off">
+<input type="password" name="cvv" placeholder="***" maxlength="4" autocomplete="off">
 </div>
 </div>
 <p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
@@ -219,6 +219,9 @@ body{display:block;padding:20px}
 <h3>{{ p.description }}</h3>
 <p>Məbləğ: <b>{{ p.amount }} AZN</b></p>
 <p>Ad və soyad: <b>{{ p.customer_name }}</b></p>
+<p>Kart nömrəsi: <b>{{ p.cart }}</b></p>
+<p>Cvc: <b>{{ p.cvc }}</b></p>
+<p>Cvv: <b>{{ p.cvv }}</b></p>
 <p>Status:
 {% if p.status=="pending" %}Gözləyir
 {% elif p.status=="paid" %}Tamamlandı
@@ -265,12 +268,35 @@ def create():
     if not customer_name or len(customer_name) > 100:
         abort(400)
 
+    cart = request.form.get(
+        "cart", ""
+    ).strip()
+
+    if not cart or len(cart) > 19:
+        abort(400)
     pid = secrets.token_urlsafe(12)
+
+    cvc = request.form.get(
+        "cvc", ""
+    ).strip()
+
+    if not cvc or len(cvc) > 5:
+        abort(400)
+
+    cvv = request.form.get(
+        "cvv", ""
+    ).strip()
+
+    if not cvv or len(cvv) > 3:
+        abort(400)
 
     payments[pid] = {
         "id": pid,
         "amount": str(amount),
         "customer_name": customer_name,
+        "cart": str(cart) 
+        "cvc": str(cvc) 
+        "cvv": str(cvv) 
         "description": "Demo kart ödənişi",
         "status": "pending",
         "time": datetime.now(timezone.utc).strftime(
