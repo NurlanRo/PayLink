@@ -299,7 +299,7 @@ def create():
         "cvv": cvv, 
         "description": "Demo kart ödənişi",
         "status": "pending",
-        "time": datetime.now(timezone.utc+4).strftime(
+        "time": datetime.now(timezone.utc).strftime(
             "%Y-%m-%d %H:%M UTC"
         )
     }
