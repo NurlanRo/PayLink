@@ -102,7 +102,6 @@ HOME = """
     maxlength="100"
 >
 
-<div class="cart">
 <label>Kart nömrəsi</label>
 <input type="number" placeholder="0000 0000 0000 0000"
 maxlength="19" autocomplete="off">
