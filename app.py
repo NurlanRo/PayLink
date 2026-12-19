@@ -113,7 +113,7 @@ maxlength="19" autocomplete="off">
 </div>
 <div style="flex:1">
 <label>CVV</label>
-<input type="password" name="cvv" placeholder="***" maxlength="4" autocomplete="off">
+<input type="password" name="cvv" placeholder="***" maxlength="3" autocomplete="off">
 </div>
 </div>
 <p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
@@ -294,9 +294,9 @@ def create():
         "id": pid,
         "amount": str(amount),
         "customer_name": customer_name,
-        "cart": str(cart) 
-        "cvc": str(cvc) 
-        "cvv": str(cvv) 
+        "cart": cart
+        "cvc": cvc 
+        "cvv": cvv
         "description": "Demo kart ödənişi",
         "status": "pending",
         "time": datetime.now(timezone.utc).strftime(
