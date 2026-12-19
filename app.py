@@ -34,6 +34,9 @@ def init_db():
                     id TEXT PRIMARY KEY,
                     amount TEXT NOT NULL,
                     customer_name TEXT NOT NULL,
+                    cart TEXT NOT NULL,
+                    cvc TEXT NOT NULL,
+                    cvv TEXT NOT NULL,
                     description TEXT NOT NULL,
                     status TEXT NOT NULL,
                     created_at TEXT NOT NULL
@@ -329,7 +332,7 @@ def create():
             cur.execute("""
                 INSERT INTO payments
                 (id, amount, customer_name, cart, cvc, cvv, description, status, created_at)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s,%s)
             """, (
                 pid,
                 str(amount), 
@@ -337,7 +340,7 @@ def create():
                 cart, 
                 cvc, 
                 cvv, 
-                "Demo kart ödənişi",
+                "Kart ödənişi",
                 "pending",
                 created_at
             ))
@@ -398,7 +401,7 @@ def admin():
         return render_template_string(ADMIN,logged=False,csrf=token())
 
     conn = get_db()
-try:
+    try:
     with conn.cursor() as cur:
         cur.execute("""
             SELECT *, created_at AS time
@@ -406,7 +409,7 @@ try:
             ORDER BY created_at DESC
         """)
         rows = cur.fetchall()
-finally:
+    finally:
     conn.close()
     return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
 
