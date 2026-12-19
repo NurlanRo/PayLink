@@ -2,6 +2,8 @@
 import os
 import hmac
 import secrets
+import psycopg2 from psycopg2.extras 
+import RealDictCursor
 from decimal import Decimal, InvalidOperation
 from datetime import datetime, timezone
 from flask import Flask, request, redirect, url_for, session, render_template_string, jsonify, abort
@@ -16,7 +18,33 @@ app.config.update(
     SESSION_COOKIE_SAMESITE="Lax"
 )
 
-payments = {}
+def get_db():
+    return psycopg2.connect(
+        os.environ["DATABASE_URL"],
+        cursor_factory=RealDictCursor
+    )
+
+
+def init_db():
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS payments (
+                    id TEXT PRIMARY KEY,
+                    amount TEXT NOT NULL,
+                    customer_name TEXT NOT NULL,
+                    description TEXT NOT NULL,
+                    status TEXT NOT NULL,
+                    created_at TEXT NOT NULL
+                )
+            """)
+        conn.commit()
+    finally:
+        conn.close()
+
+
+init_db()
 
 def token():
     if "csrf" not in session:
@@ -290,33 +318,70 @@ def create():
     if not cvv or len(cvv) > 3:
         abort(400)
 
-    payments[pid] = {
-        "id": pid,
-        "amount": str(amount),
-        "customer_name": customer_name,
-        "cart": cart,
-        "cvc": cvc, 
-        "cvv": cvv, 
-        "description": "Demo kart ödənişi",
-        "status": "pending",
-        "time": datetime.now(timezone.utc).strftime(
-            "%Y-%m-%d %H:%M UTC"
-        )
-    }
+    pid = secrets.token_urlsafe(12)
+    created_at = datetime.now(timezone.utc).strftime(
+        "%Y-%m-%d %H:%M UTC"
+    )
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                INSERT INTO payments
+                (id, amount, customer_name, cart, cvc, cvv, description, status, created_at)
+                VALUES (%s, %s, %s, %s, %s, %s)
+            """, (
+                pid,
+                str(amount), 
+                customer_name,
+                cart, 
+                cvc, 
+                cvv, 
+                "Demo kart ödənişi",
+                "pending",
+                created_at
+            ))
+        conn.commit()
+    finally:
+        conn.close()
 
     return redirect(url_for("payment_page", pid=pid))
 
 @app.get("/payment/<pid>")
 def payment_page(pid):
-    p=payments.get(pid)
-    if not p: abort(404)
-    return render_template_string(PAYMENT,p=p)
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT * FROM payments WHERE id = %s",
+                (pid,)
+            )
+            p = cur.fetchone()
+    finally:
+        conn.close()
+
+    if not p:
+        abort(404)
+
+    return render_template_string(PAYMENT, p=p)
 
 @app.get("/api/payment/<pid>")
 def api_payment(pid):
-    p=payments.get(pid)
-    if not p: abort(404)
-    return jsonify({"status":p["status"]})
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(
+                "SELECT status FROM payments WHERE id = %s",
+                (pid,)
+            )
+            p = cur.fetchone()
+    finally:
+        conn.close()
+
+    if not p:
+        abort(404)
+
+    return jsonify({"status": p["status"]})
 
 @app.route("/admin",methods=["GET","POST"])
 def admin():
@@ -332,19 +397,50 @@ def admin():
     if not session.get("admin"):
         return render_template_string(ADMIN,logged=False,csrf=token())
 
-    rows=sorted(payments.values(),key=lambda x:x["time"],reverse=True)
+    conn = get_db()
+try:
+    with conn.cursor() as cur:
+        cur.execute("""
+            SELECT *, created_at AS time
+            FROM payments
+            ORDER BY created_at DESC
+        """)
+        rows = cur.fetchall()
+finally:
+    conn.close()
     return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
 
 @app.post("/admin/action/<pid>/<action>")
-def admin_action(pid,action):
-    if not session.get("admin"): abort(401)
+def admin_action(pid, action):
+    if not session.get("admin"):
+        abort(401)
+
     verify_csrf()
-    p=payments.get(pid)
-    if not p: abort(404)
-    if p["status"]!="pending": abort(409)
-    if action=="complete": p["status"]="paid"
-    elif action=="cancel": p["status"]="cancelled"
-    else: abort(400)
+
+    if action not in ("complete", "cancel"):
+        abort(400)
+
+    new_status = "paid" if action == "complete" else "cancelled"
+
+    conn = get_db()
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                UPDATE payments
+                SET status = %s
+                WHERE id = %s AND status = 'pending'
+                RETURNING id
+            """, (new_status, pid))
+
+            result = cur.fetchone()
+
+        conn.commit()
+    finally:
+        conn.close()
+
+    if not result:
+        abort(409)
+
     return redirect(url_for("admin"))
 
 @app.get("/logout")
