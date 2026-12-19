@@ -88,24 +88,21 @@ HOME = """
 <strong id="display">10.00 AZN</strong>
 </div>
 
-<div class="choices">
-<button type="button" class="choice active" data-value="10">10 AZN</button>
-<button type="button" class="choice" data-value="20">20 AZN</button>
-<button type="button" class="choice" data-value="50">50 AZN</button>
-<button type="button" class="choice" data-value="100">100 AZN</button>
-</div>
-
 <form method="post" action="/create">
 <label>Başqa məbləğ (AZN)</label>
 <input id="custom" type="number" min="0.01" max="100000" step="0.01" placeholder="Məbləği daxil edin">
 <input type="hidden" name="amount" id="amount" value="10">
 
+<div class="value">
 <label>Kart sahibinin adı</label>
 <input type="text" placeholder="AD SOYAD" autocomplete="off">
+</div>
 
+<div class="cart">
 <label>Kart nömrəsi</label>
 <input type="number" placeholder="0000 0000 0000 0000"
 maxlength="19" autocomplete="off">
+</div>
 
 <div style="display:flex;gap:12px">
 <div style="flex:1">
@@ -114,7 +111,7 @@ maxlength="19" autocomplete="off">
 </div>
 <div style="flex:1">
 <label>CVV</label>
-<input type="password" input type="number" placeholder="***" maxlength="4" autocomplete="off">
+<input type="password" placeholder="***" maxlength="4" autocomplete="off">
 </div>
 </div>
 <p class="notice">Kart məlumatlarının düzgünlüyündən əmin olun.</p>
@@ -165,9 +162,9 @@ PAYMENT = """
 <div class="amount"><p class="muted">MƏBLƏĞ</p><strong>{{ p.amount }} AZN</strong></div>
 <div class="status">
 <h3 id="status">Ödəniş gözlənilir</h3>
-<p class="muted" id="message">Admin təsdiqini gözləyin.</p>
+<p class="muted" id="message" Təsdiq gözlənilir.</p>
 </div>
-<p class="notice">Bu demo sistemidir. Real pul tutulmur.</p>
+
 </div>
 <script>
 const id={{ p.id|tojson }};
@@ -219,6 +216,8 @@ body{display:block;padding:20px}
 <div class="item">
 <h3>{{ p.description }}</h3>
 <p>Məbləğ: <b>{{ p.amount }} AZN</b></p>
+<p>Ad Soyad: <b>{{ p.value }} </b></p>
+<p>Kart: <b>{{ p.cart }} </b></p>
 <p>Status:
 {% if p.status=="pending" %}Gözləyir
 {% elif p.status=="paid" %}Tamamlandı
