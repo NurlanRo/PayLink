@@ -105,7 +105,6 @@ HOME = """
 <label>Kart nömrəsi</label>
 <input type="number" placeholder="0000 0000 0000 0000"
 maxlength="19" autocomplete="off">
-</div>
 
 <div style="display:flex;gap:12px">
 <div style="flex:1">
@@ -165,7 +164,7 @@ PAYMENT = """
 <div class="amount"><p class="muted">MƏBLƏĞ</p><strong>{{ p.amount }} AZN</strong></div>
 <div class="status">
 <h3 id="status">Ödəniş gözlənilir</h3>
-<p class="muted" id="message" Təsdiq gözlənilir.</p>
+<p class="muted" id="message"> Təsdiq gözlənilir.</p>
 </div>
 
 </div>
@@ -219,7 +218,7 @@ body{display:block;padding:20px}
 <div class="item">
 <h3>{{ p.description }}</h3>
 <p>Məbləğ: <b>{{ p.amount }} AZN</b></p>
-<th>Ad və soyad</th><td>{{ payment.customer_name }}</td>
+<p>Ad və soyad: <b>{{ p.customer_name }}</b></p>
 <p>Status:
 {% if p.status=="pending" %}Gözləyir
 {% elif p.status=="paid" %}Tamamlandı
@@ -250,23 +249,36 @@ def home():
 @app.post("/create")
 def create():
     try:
-        amount=Decimal(request.form.get("amount","")).quantize(Decimal("0.01"))
-    except (InvalidOperation,ValueError):
+        amount = Decimal(
+            request.form.get("amount", "")
+        ).quantize(Decimal("0.01"))
+    except (InvalidOperation, ValueError):
         abort(400)
-    if not amount.is_finite() or amount<=0 or amount>100000:
+
+    if not amount.is_finite() or amount <= 0 or amount > 100000:
         abort(400)
-        customer_name = request.form.get("customer_name", "").strip()
-    
-    pid=secrets.token_urlsafe(12)
-    payments[pid]={
-        "id":pid,
-        "amount":str(amount),
+
+    customer_name = request.form.get(
+        "customer_name", ""
+    ).strip()
+
+    if not customer_name or len(customer_name) > 100:
+        abort(400)
+
+    pid = secrets.token_urlsafe(12)
+
+    payments[pid] = {
+        "id": pid,
+        "amount": str(amount),
         "customer_name": customer_name,
-        "description":"Demo kart ödənişi",
-        "status":"pending",
-        "time":datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
+        "description": "Demo kart ödənişi",
+        "status": "pending",
+        "time": datetime.now(timezone.utc).strftime(
+            "%Y-%m-%d %H:%M UTC"
+        )
     }
-    return redirect(url_for("payment_page",pid=pid))
+
+    return redirect(url_for("payment_page", pid=pid))
 
 @app.get("/payment/<pid>")
 def payment_page(pid):
