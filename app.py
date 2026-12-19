@@ -220,7 +220,6 @@ body{display:block;padding:20px}
 <h3>{{ p.description }}</h3>
 <p>Məbləğ: <b>{{ p.amount }} AZN</b></p>
 <th>Ad və soyad</th><td>{{ payment.customer_name }}</td>
-<p>Kart: <b>{{ p.cart }} </b></p>
 <p>Status:
 {% if p.status=="pending" %}Gözləyir
 {% elif p.status=="paid" %}Tamamlandı
