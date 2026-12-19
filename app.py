@@ -176,11 +176,11 @@ async function refresh(){
   if(!r.ok)return;
   const d=await r.json();
   if(d.status==="paid"){
-   document.getElementById("status").textContent="Demo ödəniş tamamlandı";
-   document.getElementById("message").textContent="Admin sorğunu tamamladı.";
+   document.getElementById("status").textContent="Ödəniş tamamlandı";
+   document.getElementById("message").textContent="Sorğunuz tamamlandı.";
   }else if(d.status==="cancelled"){
    document.getElementById("status").textContent="Ödəniş ləğv edildi";
-   document.getElementById("message").textContent="Admin sorğunu ləğv etdi.";
+   document.getElementById("message").textContent="Sorğunuz ləğv edildi.";
   }else{
    setTimeout(refresh,2000);
   }
