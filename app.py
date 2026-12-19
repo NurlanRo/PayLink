@@ -220,7 +220,7 @@ body{display:block;padding:20px}
 <div class="item">
 <h3>{{ p.description }}</h3>
 <p>Məbləğ: <b>{{ p.amount }} AZN</b></p>
-<p>Ad Soyad: <b>{{ p.value }} </b></p>
+<p>Ad Soyad: <b>{{ p.customer_name }} </b></p>
 <p>Kart: <b>{{ p.cart }} </b></p>
 <p>Status:
 {% if p.status=="pending" %}Gözləyir
@@ -263,6 +263,7 @@ def create():
     payments[pid]={
         "id":pid,
         "amount":str(amount),
+        "customer_name": customer_name,
         "description":"Demo kart ödənişi",
         "status":"pending",
         "time":datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M UTC")
