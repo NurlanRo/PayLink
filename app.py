@@ -93,10 +93,14 @@ HOME = """
 <input id="custom" type="number" min="0.01" max="100000" step="0.01" placeholder="Məbləği daxil edin">
 <input type="hidden" name="amount" id="amount" value="10">
 
-<div class="value">
-<label>Kart sahibinin adı</label>
-<input type="text" placeholder="AD SOYAD" autocomplete="off">
-</div>
+<label>Ad və soyad</label>
+<input
+    type="text"
+    name="customer_name"
+    placeholder="Adınız və soyadınız"
+    required
+    maxlength="100"
+>
 
 <div class="cart">
 <label>Kart nömrəsi</label>
@@ -253,7 +257,8 @@ def create():
         abort(400)
     if not amount.is_finite() or amount<=0 or amount>100000:
         abort(400)
-
+        customer_name = request.form.get("customer_name", "").strip()
+    
     pid=secrets.token_urlsafe(12)
     payments[pid]={
         "id":pid,
