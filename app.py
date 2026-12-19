@@ -401,17 +401,17 @@ def admin():
         return render_template_string(ADMIN,logged=False,csrf=token())
 
     conn = get_db()
-try:
-    with conn.cursor() as cur:
-        cur.execute("""
-            SELECT *, created_at AS time
-            FROM payments
-            ORDER BY created_at DESC
-        """)
-        rows = cur.fetchall()
-finally:
+    try:
+        with conn.cursor() as cur:
+            cur.execute("""
+                SELECT *, created_at AS time
+                FROM payments
+                ORDER BY created_at DESC
+            """)
+            rows = cur.fetchall()
+    finally:
     conn.close()
-    return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
+        return render_template_string(ADMIN,logged=True,rows=rows,csrf=token())
 
 @app.post("/admin/action/<pid>/<action>")
 def admin_action(pid, action):
